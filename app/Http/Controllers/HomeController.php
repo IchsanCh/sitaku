@@ -92,6 +92,9 @@ class HomeController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
+        // Email udah terverifikasi -> siapin baris API v3 & v4 (kredensial kosong / placeholder).
+        $user?->ensureDefaultApiKeys();
+
         // Kasih trial 7 hari otomatis buat user yang baru pertama kali verifikasi
         // (belum pernah punya package aktif sama sekali). Package-nya visible=private
         // jadi gak nongol di halaman pricing publik.

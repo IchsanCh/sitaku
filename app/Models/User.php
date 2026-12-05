@@ -77,6 +77,40 @@ class User extends Authenticatable
         return $this->apiKeys->firstWhere('version', $this->active_api_version);
     }
 
+    /**
+     * Akun developer: email-nya ada di config exavro.dev_emails (env EXAVRO_DEV_EMAILS)
+     * DAN email-nya sudah terverifikasi (biar gak bisa diakali daftar pakai email itu).
+     * Dev bebas isi/ubah alamat API dan hapus integrasi di halaman user.
+     */
+    public function isDev(): bool
+    {
+        if (! $this->email_verified_at || ! $this->email) {
+            return false;
+        }
+
+        return in_array(strtolower($this->email), (array) config('exavro.dev_emails', []), true);
+    }
+
+    /**
+     * Pastikan baris v3 & v4 ada (alamat standar + kredensial kosong sebagai placeholder).
+     * Idempotent, aman dipanggil berkali-kali. Cuma buat user yang emailnya sudah
+     * terverifikasi. Kredensial kosong bikin script sync nge-skip user itu
+     * ("kredensial belum lengkap") sampai user ngisi sendiri.
+     */
+    public function ensureDefaultApiKeys(): void
+    {
+        if (! $this->email_verified_at) {
+            return;
+        }
+
+        foreach (ApiKey::DEFAULT_URLS as $version => $url) {
+            $this->apiKeys()->firstOrCreate(
+                ['version' => $version],
+                ['api_url' => $url, 'bearer_token' => '', 'apikey' => '', 'key_uuid' => '', 'salt_key' => '']
+            );
+        }
+    }
+
     public function activePackage()
     {
         return $this->belongsTo(Package::class, 'active_package_id');

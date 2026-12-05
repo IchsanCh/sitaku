@@ -7,6 +7,7 @@ use App\Http\Controllers\ErrorController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\UserAuthController;
 use App\Http\Controllers\CustomPesanController;
+use App\Http\Controllers\IntegrasiApiController;
 use App\Http\Controllers\MenuItemController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -73,6 +74,24 @@ Route::middleware('auth:user')->group(function () {
     Route::post('/profile/update', [UserAuthController::class, 'profileStore'])->name('profile.update');
     Route::get('/settings', [UserAuthController::class, 'settings'])->name('setting.user');
     Route::post('/setting/update', [UserAuthController::class, 'updateUserConfig'])->name('setting.update');
+    // Integrasi API: pilih versi API aktif. Cuma tier yang punya 'api_access'
+    // (yang emang ikut diproses cron sync) -- sisanya dikunci di sidebar.
+    Route::middleware('feature:api_access')->group(function () {
+        Route::get('/integrasi', [IntegrasiApiController::class, 'index'])->name('integrasi.user');
+        Route::put('/integrasi/versi', [IntegrasiApiController::class, 'update'])->name('integrasi.versi');
+        Route::put('/integrasi/{version}/kredensial', [IntegrasiApiController::class, 'updateCredentials'])
+            ->where('version', '[A-Za-z0-9._-]+')
+            ->name('integrasi.kredensial');
+        // Hapus integrasi: cuma akun developer (dicek di controller). User biasa lewat tiket.
+        Route::delete('/integrasi/{version}', [IntegrasiApiController::class, 'destroy'])
+            ->where('version', '[A-Za-z0-9._-]+')
+            ->name('integrasi.destroy');
+        // Dibatasi 6x/menit: tiap tes beneran nembak API pihak ketiga.
+        Route::post('/integrasi/{version}/tes', [IntegrasiApiController::class, 'test'])
+            ->where('version', '[A-Za-z0-9._-]+')
+            ->middleware('throttle:6,1')
+            ->name('integrasi.tes');
+    });
     Route::get('/pegawai', [UserAuthController::class, 'pegawai'])->name('user.pegawai');
     Route::post('/pegawai', [UserAuthController::class, 'store'])->name('pegawai.store');
     Route::delete('/pegawai/{id}', [UserAuthController::class, 'destroy'])->name('pegawai.destroy');

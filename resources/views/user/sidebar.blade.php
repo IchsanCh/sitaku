@@ -21,6 +21,11 @@
     // gak ada gunanya punya balasan cepat kalau live support-nya sendiri gak kebuka.
     $quickReplyLocked = ! ($navUser?->hasFeature('menu_action_live_support') ?? false);
 
+    // Integrasi API cuma relevan buat tier yang punya 'api_access' (yang ikut
+    // diproses cron sync). Menu tetep keliatan tapi dikunci -- enforcement
+    // beneran di middleware 'feature:api_access' di routes/web.php.
+    $apiAccessLocked = ! ($navUser?->hasFeature('api_access') ?? false);
+
     $navInitials = collect(explode(' ', trim($navUser?->name ?? 'U')))
         ->filter()
         ->map(fn ($w) => mb_substr($w, 0, 1))
@@ -206,6 +211,26 @@
                                 d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                         </svg>
                         Billing
+                    </a>
+                </li>
+                <!-- Integrasi API (locked kalau tier gak punya api_access) -->
+                <li>
+                    <a href="{{ $apiAccessLocked ? '#' : route('integrasi.user') }}"
+                        @if ($apiAccessLocked) onclick="event.preventDefault(); showFeatureLockedAlert()" @endif
+                        class="xv-nav-item {{ $apiAccessLocked ? 'xv-nav-item-locked' : (request()->routeIs('integrasi.*') ? 'xv-nav-item-active' : '') }}">
+                        <svg class="w-5 h-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none"
+                            viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+                        </svg>
+                        <span class="flex-1">Integrasi API</span>
+                        @if ($apiAccessLocked)
+                            <svg class="w-3.5 h-3.5 text-base-content/30 shrink-0" fill="none"
+                                stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                            </svg>
+                        @endif
                     </a>
                 </li>
                 <li>
