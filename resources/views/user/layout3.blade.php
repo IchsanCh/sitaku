@@ -20,8 +20,8 @@
 
         <!-- Sidebar -->
         <aside id="docs-sidebar"
-            class="xv-docs-sidebar fixed lg:static inset-y-0 left-0 z-50 w-72 flex-shrink-0 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out overflow-y-auto">
-            <div class="p-5 flex items-center justify-between" style="border-bottom: 1px solid var(--xv-ink-line);">
+            class="xv-docs-sidebar fixed lg:sticky inset-y-0 lg:bottom-auto lg:top-0 lg:h-screen lg:self-start left-0 z-50 w-72 flex-shrink-0 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out overflow-hidden">
+            <div class="p-5 flex-shrink-0 flex items-center justify-between" style="border-bottom: 1px solid var(--xv-ink-line);">
                 <a href="{{ route('home') }}" class="flex items-center gap-2" title="EXAVRO">
                     <img src="{{ asset('image/logoLotus.png') }}" alt="Lotus Logo" class="h-6" style="filter: brightness(0) invert(1);">
                     <span class="xv-wordmark">EXAVRO</span>
@@ -33,7 +33,7 @@
                 </button>
             </div>
 
-            <nav class="flex-1 p-4 space-y-1">
+            <nav class="flex-1 min-h-0 overflow-y-auto p-4 space-y-1">
                 <a href="{{ route('home') }}" title="Home" class="xv-docs-navlink {{ request()->is('/') ? 'is-active' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
@@ -103,7 +103,7 @@
                 </a>
             </nav>
 
-            <div class="p-4" style="border-top: 1px solid var(--xv-ink-line);">
+            <div class="p-4 flex-shrink-0" style="border-top: 1px solid var(--xv-ink-line);">
                 <a href="/login" class="xv-btn xv-btn-accent w-full" title="Login">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15M12 9l3 3m0 0-3 3m3-3H2.25" />
@@ -130,7 +130,7 @@
             </div>
 
             <main class="flex-1">
-                <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10 py-10 xv-docs-content xv-docs-article">
+                <div class="w-full px-4 sm:px-6 lg:px-8 py-6 xv-docs-content xv-docs-article">
                     @yield('content')
                 </div>
             </main>

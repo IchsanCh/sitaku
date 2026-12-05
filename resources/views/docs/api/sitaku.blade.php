@@ -68,18 +68,43 @@
   "message": "Data user berhasil diambil.",
   "data": {
     "id": 1,
-    "name": "Selalu Ada untuk Kamu",
+    "name": "The Fool You Could Always Count On",
     "email": "example@ex.com",
     "unit_id": "12",
-    "api_url": "https://example.com/api/pemohon",
     "status": "active",
     "subscription_expires_at": "21 Juli 2025 09:31",
+    "subscription": {
+      "name": "Premium 3 Bulan",
+      "tier": "Premium",
+      "tier_slug": "premium",
+      "is_active": true
+    },
+    "api_version": "v0",
+    "api_url": "https://api.example.com/v1/the-one-you-cheated-on",
+    "api_configured": true,
+    "notif": {
+      "pegawai": "aktif",
+      "pemohon": "aktif"
+    },
+    "pesan": {
+      "pemohon": "I never once checked your phone. Not once. That is exactly how you got away with it. I trusted you more than I trusted myself.",
+      "penyerahan": "I gave you my loyalty, my time, my last bit of hope. You handed them to someone who earned none of it.",
+      "pegawai": "You looked me in the eye and said I love you. Hours later you said it to someone else. I wonder which one was the rehearsal."
+    },
+    "state_machine": {
+      "pemohon": "aktif",
+      "pegawai": "nonaktif"
+    },
+    "menu": {
+      "intro": "Go ahead, pick whoever you think can make you happy. If I had known from the start, I never would have trusted you.",
+      "footer": "just go. do not type anything. you were always quiet when it mattered. i will never forgive you."
+    },
     "pegawais": [
       {
         "id": 1,
-        "nama": "Exavro - Karena Kamu Layak Diingat",
+        "nama": "Exavro - Everyone Knew Except Me",
         "no_hp": "08xxxxxxxxx",
-        "posisi": "Agent Cinta &amp; Automation"
+        "posisi": "Believer of Every Lie &amp; Automation"
       }
       // other pegawai data...
     ]
@@ -98,9 +123,16 @@
                     <tr><td><code>name</code></td><td><span class="xv-tag xv-tag--neutral">string</span></td><td>Nama user</td></tr>
                     <tr><td><code>email</code></td><td><span class="xv-tag xv-tag--neutral">string</span></td><td>Email user</td></tr>
                     <tr><td><code>unit_id</code></td><td><span class="xv-tag xv-tag--neutral">string</span></td><td>ID unit yang digunakan untuk menandai instansi</td></tr>
-                    <tr><td><code>api_url</code></td><td><span class="xv-tag xv-tag--neutral">string</span></td><td>URL API untuk mengambil data pemohon</td></tr>
+                    <tr><td><code>api_url</code></td><td><span class="xv-tag xv-tag--neutral">string</span></td><td>Alamat API aktif yang dipakai akun ini</td></tr>
+                    <tr><td><code>api_version</code></td><td><span class="xv-tag xv-tag--neutral">string</span></td><td>Versi API yang sedang aktif (mis. v3 / v4)</td></tr>
+                    <tr><td><code>api_configured</code></td><td><span class="xv-tag xv-tag--neutral">boolean</span></td><td>Apakah kredensial API aktif sudah terisi lengkap (kredensialnya sendiri tidak ditampilkan)</td></tr>
+                    <tr><td><code>notif</code></td><td><span class="xv-tag xv-tag--neutral">object</span></td><td>Status notifikasi: <code>pegawai</code> dan <code>pemohon</code></td></tr>
+                    <tr><td><code>pesan</code></td><td><span class="xv-tag xv-tag--neutral">object</span></td><td>Template pesan: <code>pemohon</code>, <code>penyerahan</code>, <code>pegawai</code></td></tr>
+                    <tr><td><code>state_machine</code></td><td><span class="xv-tag xv-tag--neutral">object</span></td><td>Status menu interaktif WhatsApp: <code>pemohon</code> dan <code>pegawai</code></td></tr>
+                    <tr><td><code>menu</code></td><td><span class="xv-tag xv-tag--neutral">object</span></td><td>Teks menu kustom: <code>intro</code> dan <code>footer</code> (<code>null</code> berarti pakai teks bawaan)</td></tr>
                     <tr><td><code>status</code></td><td><span class="xv-tag xv-tag--neutral">string</span></td><td>Status aktif/nonaktif layanan notifikasi</td></tr>
                     <tr><td><code>subscription_expires_at</code></td><td><span class="xv-tag xv-tag--neutral">string</span></td><td>Tanggal berakhirnya subscription</td></tr>
+                    <tr><td><code>subscription</code></td><td><span class="xv-tag xv-tag--neutral">object</span></td><td>Paket langganan aktif: <code>name</code> (nama paket), <code>tier</code> dan <code>tier_slug</code> (tingkatan paket), serta <code>is_active</code> (masa langganan belum berakhir)</td></tr>
                     <tr><td><code>pegawais</code></td><td><span class="xv-tag xv-tag--neutral">array</span></td><td>Daftar pegawai yang terdaftar pada akun user</td></tr>
                 </tbody>
             </table>
