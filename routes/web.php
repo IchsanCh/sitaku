@@ -8,6 +8,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\UserAuthController;
 use App\Http\Controllers\CustomPesanController;
 use App\Http\Controllers\IntegrasiApiController;
+use App\Http\Controllers\TicketController;
 use App\Http\Controllers\MenuItemController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -92,6 +93,20 @@ Route::middleware('auth:user')->group(function () {
             ->middleware('throttle:6,1')
             ->name('integrasi.tes');
     });
+    // Tiket user -> developer (terpisah dari live chat WhatsApp). Terbuka untuk semua tier.
+    // Urutan penting: '/tiket/buat' dan '/tiket/lampiran/...' harus sebelum '/tiket/{ticket}'.
+    Route::get('/tiket', [TicketController::class, 'index'])->name('tiket.index');
+    Route::get('/tiket/buat', [TicketController::class, 'create'])->name('tiket.create');
+    Route::post('/tiket', [TicketController::class, 'store'])->name('tiket.store');
+    Route::get('/tiket/lampiran/{attachment}', [TicketController::class, 'attachment'])
+        ->whereNumber('attachment')
+        ->name('tiket.lampiran');
+    Route::get('/tiket/{ticket}', [TicketController::class, 'show'])
+        ->whereNumber('ticket')
+        ->name('tiket.show');
+    Route::post('/tiket/{ticket}/balas', [TicketController::class, 'reply'])
+        ->whereNumber('ticket')
+        ->name('tiket.reply');
     Route::get('/pegawai', [UserAuthController::class, 'pegawai'])->name('user.pegawai');
     Route::post('/pegawai', [UserAuthController::class, 'store'])->name('pegawai.store');
     Route::delete('/pegawai/{id}', [UserAuthController::class, 'destroy'])->name('pegawai.destroy');

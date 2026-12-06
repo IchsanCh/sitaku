@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Controllers\AdminTicketController;
+use App\Http\Controllers\DeveloperSettingController;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -15,6 +17,7 @@ use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
@@ -53,6 +56,18 @@ class AdminsPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            // Aksi tiket & pengaturan dev (form HTML biasa, bukan Livewire). Dipasang lewat
+            // authenticatedRoutes() -> prefix /admins + middleware auth panel yang sama.
+            ->authenticatedRoutes(function () {
+                Route::prefix('ticket-actions')->name('tickets.')->group(function () {
+                    Route::post('{ticket}/reply', [AdminTicketController::class, 'reply'])->name('reply');
+                    Route::post('{ticket}/status', [AdminTicketController::class, 'status'])->name('status');
+                    Route::get('attachment/{attachment}', [AdminTicketController::class, 'attachment'])->name('attachment');
+                });
+
+                Route::post('developer-settings/save', [DeveloperSettingController::class, 'save'])->name('developer-settings.save');
+                Route::post('developer-settings/test', [DeveloperSettingController::class, 'test'])->name('developer-settings.test');
+            });
     }
 }
