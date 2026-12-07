@@ -25,6 +25,11 @@ class TicketAttachment extends Model
         return in_array($this->mime, ['image/jpeg', 'image/png', 'image/webp'], true);
     }
 
+    public function isPdf(): bool
+    {
+        return $this->mime === 'application/pdf';
+    }
+
     /** "1,2 MB" / "340 KB" */
     public function getHumanSizeAttribute(): string
     {

@@ -98,9 +98,13 @@ Route::middleware('auth:user')->group(function () {
     Route::get('/tiket', [TicketController::class, 'index'])->name('tiket.index');
     Route::get('/tiket/buat', [TicketController::class, 'create'])->name('tiket.create');
     Route::post('/tiket', [TicketController::class, 'store'])->name('tiket.store');
+    // Lampiran: /lampiran/{id} = tampil di browser (pratinjau), /unduh = simpan sebagai file.
     Route::get('/tiket/lampiran/{attachment}', [TicketController::class, 'attachment'])
         ->whereNumber('attachment')
         ->name('tiket.lampiran');
+    Route::get('/tiket/lampiran/{attachment}/unduh', [TicketController::class, 'attachmentDownload'])
+        ->whereNumber('attachment')
+        ->name('tiket.lampiran.unduh');
     Route::get('/tiket/{ticket}', [TicketController::class, 'show'])
         ->whereNumber('ticket')
         ->name('tiket.show');

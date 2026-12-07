@@ -56,5 +56,31 @@
                 list.appendChild(li);
             });
         });
+
+        // Cegah kirim dobel (tiket/balasan ganda kalau tombol ditekan dua kali atau koneksi lambat).
+        const form = input.closest('form');
+        const submit = form ? form.querySelector('[data-tk-submit]') : null;
+        if (form && submit) {
+            form.addEventListener('submit', function(e) {
+                if (form.dataset.sending === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                form.dataset.sending = '1';
+                if (!submit.hasAttribute('data-idle-label')) submit.setAttribute('data-idle-label', submit.textContent.trim());
+                // Ditunda satu tick: menonaktifkan tombol sebelum submit selesai bisa membatalkan pengiriman.
+                setTimeout(function() {
+                    submit.disabled = true;
+                    submit.textContent = submit.getAttribute('data-busy-label') || 'Mengirim…';
+                }, 0);
+            });
+            // Kembali lewat tombol Back (halaman dari cache): form harus bisa dipakai lagi.
+            window.addEventListener('pageshow', function(e) {
+                if (!e.persisted) return;
+                form.dataset.sending = '0';
+                submit.disabled = false;
+                submit.textContent = submit.getAttribute('data-idle-label') || submit.textContent;
+            });
+        }
     })();
 </script>

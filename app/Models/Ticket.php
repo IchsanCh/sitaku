@@ -13,12 +13,51 @@ class Ticket extends Model
     public const STATUS_WAITING_USER = 'menunggu_user';
     public const STATUS_DONE = 'selesai';
 
-    /** Label sisi user (menunggu_user = giliran user yang harus balas). */
+    /**
+     * Label status. Nilai di DB tetap kode lama (terbuka/diproses/menunggu_user/selesai)
+     * supaya tidak perlu migrasi data; yang berubah cuma label yang dilihat orang.
+     *
+     * Resolved = final: percakapan dikunci dan tiket tidak bisa dibuka lagi (lihat
+     * isResolved() + TicketService). Sengaja tidak ada status "Closed" terpisah -- untuk
+     * sistem sederhana, dua status akhir cuma bikin bingung.
+     */
     public const STATUSES = [
-        self::STATUS_OPEN => 'Terbuka',
-        self::STATUS_IN_PROGRESS => 'Diproses',
-        self::STATUS_WAITING_USER => 'Menunggu Anda',
-        self::STATUS_DONE => 'Selesai',
+        self::STATUS_OPEN => 'Open',
+        self::STATUS_IN_PROGRESS => 'In Progress',
+        self::STATUS_WAITING_USER => 'Pending',
+        self::STATUS_DONE => 'Resolved',
+    ];
+
+    /** Urutan alur yang ditampilkan di indikator "Anda di sini". */
+    public const FLOW = [
+        self::STATUS_OPEN,
+        self::STATUS_IN_PROGRESS,
+        self::STATUS_WAITING_USER,
+        self::STATUS_DONE,
+    ];
+
+    /** Penjelasan status untuk user (dipakai di halaman tiket + legenda status). */
+    public const STATUS_HINTS_USER = [
+        self::STATUS_OPEN => 'Tiket sudah kami terima dan menunggu giliran dibaca tim.',
+        self::STATUS_IN_PROGRESS => 'Tim Exavro sedang menangani tiket ini.',
+        self::STATUS_WAITING_USER => 'Tim menunggu balasan Anda. Balas di bawah supaya penanganan bisa dilanjutkan.',
+        self::STATUS_DONE => 'Tiket sudah selesai. Percakapan ditutup dan hanya bisa dibaca.',
+    ];
+
+    /** Penjelasan status untuk admin. */
+    public const STATUS_HINTS_ADMIN = [
+        self::STATUS_OPEN => 'Belum ada tindakan. Balas, atau ubah status ke In Progress.',
+        self::STATUS_IN_PROGRESS => 'Sedang ditangani tim.',
+        self::STATUS_WAITING_USER => 'Menunggu balasan user. Kembali ke Open saat user membalas.',
+        self::STATUS_DONE => 'Final: percakapan terkunci dan tiket tidak bisa dibuka kembali.',
+    ];
+
+    /** Kelas nada warna (CSS tk-badge--*, tk-step--*) per status. */
+    public const STATUS_TONES = [
+        self::STATUS_OPEN => 'open',
+        self::STATUS_IN_PROGRESS => 'progress',
+        self::STATUS_WAITING_USER => 'pending',
+        self::STATUS_DONE => 'resolved',
     ];
 
     public const CATEGORIES = [
@@ -105,15 +144,24 @@ class Ticket extends Model
         return self::PRIORITIES[$this->priority] ?? self::PRIORITIES[self::DEFAULT_PRIORITY];
     }
 
-    /** Kelas badge DaisyUI (sisi user). Statusnya tetap tertulis, bukan cuma warna. */
-    public function getStatusBadgeClassAttribute(): string
+    /** Nada warna badge/indikator (open | progress | pending | resolved). */
+    public function getStatusToneAttribute(): string
     {
-        return match ($this->status) {
-            self::STATUS_IN_PROGRESS => 'badge-info',
-            self::STATUS_WAITING_USER => 'badge-warning',
-            self::STATUS_DONE => 'badge-neutral',
-            default => 'badge-ghost',
-        };
+        return self::STATUS_TONES[$this->status] ?? 'open';
+    }
+
+    /** Resolved = final. Tidak ada balasan baru, tidak ada perubahan status. */
+    public function isResolved(): bool
+    {
+        return $this->status === self::STATUS_DONE;
+    }
+
+    /** Posisi status di alur (0..3); status asing dianggap awal. */
+    public function getFlowIndexAttribute(): int
+    {
+        $index = array_search($this->status, self::FLOW, true);
+
+        return $index === false ? 0 : (int) $index;
     }
 
     /** User balas -> developer yang perlu lihat lagi, jadi selalu balik ke 'terbuka'. */

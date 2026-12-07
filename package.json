@@ -21,6 +21,7 @@
     "dependencies": {
         "aos": "^2.3.4",
         "gsap": "^3.15.0",
+        "pdfjs-dist": "4.10.38",
         "pusher-js": "^8.4.0"
     }
 }

@@ -1,0 +1,629 @@
+/* ==========================================================================
+   Tiket — komponen bersama panel user (daisyUI) dan panel admin (Filament).
+   --------------------------------------------------------------------------
+   CSS biasa (tanpa Tailwind/@apply) supaya jalan di dua panel yang beda sistem.
+   Warna ngikut tema yang lagi aktif lewat fallback var():
+     user  -> token daisyUI (--color-base-*, --color-primary)
+     admin -> variabel Filament (--gray-*, --primary-*) + varian .dark
+   Dipasang lewat @vite('resources/css/tickets.css') di view tiket / pengaturan dev.
+   ========================================================================== */
+
+.tk-scope {
+    --tk-ink: var(--color-base-content, rgb(var(--gray-950, 3 7 18)));
+    --tk-surface: var(--color-base-100, #fff);
+    --tk-surface-2: var(--color-base-200, rgb(var(--gray-50, 249 250 251)));
+    --tk-line: var(--color-base-300, rgb(var(--gray-200, 229 231 235)));
+    --tk-muted: color-mix(in oklab, var(--tk-ink) 68%, var(--tk-surface));
+    --tk-accent: var(--color-primary, rgb(var(--primary-600, 217 119 6)));
+
+    /* Nada status. Semua ≥3:1 di atas permukaan terang (titik/lingkaran), teks tetap ink. */
+    --tk-c-open: #5b6270;
+    --tk-c-progress: #1f6fd0;
+    --tk-c-pending: #a06a00;
+    --tk-c-resolved: #158a5a;
+
+    color: var(--tk-ink);
+}
+
+.dark .tk-scope {
+    --tk-ink: #f3f4f6;
+    --tk-surface: #111827;
+    --tk-surface-2: #1f2937;
+    --tk-line: rgb(255 255 255 / 0.14);
+    --tk-c-open: #9ca3af;
+    --tk-c-progress: #60a5fa;
+    --tk-c-pending: #fbbf24;
+    --tk-c-resolved: #34d399;
+}
+
+.tk-ico {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+}
+
+/* Teks khusus pembaca layar. */
+.tk-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---- Badge status ------------------------------------------------------ */
+.tk-badge {
+    --c: var(--tk-c-open);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--c) 38%, transparent);
+    background: color-mix(in oklab, var(--c) 13%, var(--tk-surface));
+    color: var(--tk-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+}
+.tk-badge::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--c);
+}
+.tk-badge--open {
+    --c: var(--tk-c-open);
+}
+.tk-badge--progress {
+    --c: var(--tk-c-progress);
+}
+.tk-badge--pending {
+    --c: var(--tk-c-pending);
+}
+.tk-badge--resolved {
+    --c: var(--tk-c-resolved);
+}
+
+/* ---- Indikator alur: "Anda di sini" ----------------------------------- */
+.tk-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.tk-step {
+    --c: var(--tk-c-open);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding-top: 1.75rem; /* ruang tetap buat penanda, supaya layout tidak loncat */
+    text-align: center;
+}
+.tk-step--open {
+    --c: var(--tk-c-open);
+}
+.tk-step--progress {
+    --c: var(--tk-c-progress);
+}
+.tk-step--pending {
+    --c: var(--tk-c-pending);
+}
+.tk-step--resolved {
+    --c: var(--tk-c-resolved);
+}
+
+/* Garis penghubung dari titik sebelumnya ke titik ini. */
+.tk-step + .tk-step::before {
+    content: "";
+    position: absolute;
+    top: calc(1.75rem + 1rem - 1px);
+    right: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--tk-line);
+}
+.tk-step--done + .tk-step::before,
+.tk-step--done + .tk-step--current::before {
+    background: color-mix(in oklab, var(--tk-ink) 55%, var(--tk-surface));
+}
+
+.tk-step__dot {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 2px solid var(--tk-line);
+    background: var(--tk-surface);
+    color: var(--tk-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+.tk-step--done .tk-step__dot {
+    border-color: color-mix(in oklab, var(--tk-ink) 55%, var(--tk-surface));
+    background: color-mix(in oklab, var(--tk-ink) 55%, var(--tk-surface));
+    color: var(--tk-surface);
+}
+.tk-step--current .tk-step__dot {
+    border-color: var(--c);
+    background: var(--c);
+    color: #fff;
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--c) 24%, transparent);
+}
+.dark .tk-step--current .tk-step__dot {
+    color: #0b0f19;
+}
+
+.tk-step__label {
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    color: var(--tk-muted);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+.tk-step--current .tk-step__label {
+    color: var(--tk-ink);
+    font-weight: 700;
+}
+
+.tk-step__here {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--tk-ink);
+    color: var(--tk-surface);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+}
+/* Di kolom paling kiri / kanan, penanda tidak boleh keluar dari kartu. */
+.tk-step:first-child .tk-step__here {
+    left: 0;
+    transform: none;
+}
+.tk-step:last-child .tk-step__here {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+
+.tk-progress__note {
+    margin: 1rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+.tk-progress__note strong {
+    font-weight: 700;
+}
+
+/* Progres mini di daftar tiket (dekoratif; teks status tetap ada di badge). */
+.tk-mini {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+}
+.tk-mini i {
+    display: block;
+    width: 1.75rem;
+    height: 0.25rem;
+    border-radius: 999px;
+    background: var(--tk-line);
+}
+.tk-mini i.is-on {
+    background: var(--c, var(--tk-c-open));
+}
+
+/* ---- Catatan / callout ------------------------------------------------- */
+.tk-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--tk-line);
+    border-radius: 0.75rem;
+    background: var(--tk-surface-2);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+.tk-note ul {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    flex: 1 1 18rem;
+}
+.tk-note li {
+    display: flex;
+    gap: 0.625rem;
+    align-items: flex-start;
+}
+.tk-note li .tk-ico {
+    margin-top: 0.125rem;
+    color: var(--tk-muted);
+}
+.tk-note--pending {
+    background: color-mix(in oklab, var(--tk-c-pending) 12%, var(--tk-surface));
+    border-color: color-mix(in oklab, var(--tk-c-pending) 40%, transparent);
+}
+
+/* ---- Percakapan -------------------------------------------------------- */
+.tk-thread {
+    display: grid;
+    gap: 0.75rem;
+}
+.tk-msg {
+    justify-self: start;
+    width: fit-content;
+    max-width: min(100%, 42rem);
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--tk-line);
+    border-radius: 1rem;
+    background: var(--tk-surface);
+}
+.tk-msg--own {
+    justify-self: end;
+    background: color-mix(in oklab, var(--tk-accent) 9%, var(--tk-surface));
+    border-color: color-mix(in oklab, var(--tk-accent) 28%, var(--tk-line));
+}
+.tk-msg__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.125rem 1rem;
+    margin-bottom: 0.375rem;
+    font-size: 0.8125rem;
+}
+.tk-msg__who {
+    font-weight: 700;
+}
+.tk-msg__time {
+    color: var(--tk-muted);
+}
+.tk-msg__body {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+
+/* Penanda akhir percakapan. */
+.tk-sep {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.5rem 0 0;
+    color: var(--tk-muted);
+    font-size: 0.8125rem;
+}
+.tk-sep::before,
+.tk-sep::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--tk-line);
+}
+
+/* Panel tiket terkunci (Resolved). */
+.tk-lock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--tk-line);
+    border-radius: 0.75rem;
+    background: var(--tk-surface-2);
+}
+.tk-lock__text {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    flex: 1 1 16rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+.tk-lock__text .tk-ico {
+    margin-top: 0.125rem;
+    color: var(--tk-muted);
+}
+.tk-lock__text strong {
+    display: block;
+    font-weight: 700;
+}
+
+/* ---- Lampiran ---------------------------------------------------------- */
+.tk-att-list {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+.tk-att {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    border: 1px solid var(--tk-line);
+    border-radius: 0.75rem;
+    background: var(--tk-surface);
+    overflow: hidden;
+}
+.tk-att__open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    min-height: 3.5rem;
+    padding: 0.375rem 0.5rem 0.375rem 0.375rem;
+    color: inherit;
+    text-decoration: none;
+}
+.tk-att__open:hover,
+.tk-att__dl:hover {
+    background: var(--tk-surface-2);
+}
+.tk-att__open:focus-visible,
+.tk-att__dl:focus-visible {
+    outline: 2px solid var(--tk-accent);
+    outline-offset: -2px;
+}
+.tk-att__thumb {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.5rem;
+    background: var(--tk-surface-2);
+    color: var(--tk-muted);
+    overflow: hidden;
+}
+.tk-att__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.tk-att__text {
+    display: grid;
+    min-width: 0;
+}
+.tk-att__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+.tk-att__meta {
+    font-size: 0.8125rem;
+    color: var(--tk-muted);
+}
+.tk-att__dl {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    border-left: 1px solid var(--tk-line);
+    color: var(--tk-muted);
+}
+.tk-att__dl:hover {
+    color: var(--tk-ink);
+}
+
+/* ==========================================================================
+   Pratinjau lampiran (dialog). Tema gelap tetap, seperti lightbox pada umumnya,
+   jadi tidak bergantung ke token panel mana pun.
+   ========================================================================== */
+html.tk-viewer-open {
+    overflow: hidden;
+}
+
+.tk-viewer {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #f3f1ea;
+    overflow: hidden;
+}
+.tk-viewer[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.tk-viewer::backdrop {
+    background: rgb(8 10 14 / 0.82);
+}
+
+.tk-viewer__panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: #14171d;
+}
+@media (min-width: 48rem) {
+    .tk-viewer__panel {
+        width: min(60rem, calc(100% - 3rem));
+        height: calc(100% - 3rem);
+        border-radius: 0.875rem;
+        overflow: hidden;
+        box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
+    }
+}
+
+.tk-viewer__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: max(0.5rem, env(safe-area-inset-top))
+        max(0.5rem, env(safe-area-inset-right)) 0.5rem
+        max(0.875rem, env(safe-area-inset-left));
+    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+.tk-viewer__meta {
+    min-width: 0;
+}
+.tk-viewer__title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.tk-viewer__sub {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: #b9b6ac;
+}
+.tk-viewer__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+}
+.tk-viewer__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 0.625rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.tk-viewer__btn:hover {
+    background: rgb(255 255 255 / 0.1);
+}
+.tk-viewer__btn:focus-visible {
+    outline: 2px solid #ff8a66;
+    outline-offset: -2px;
+}
+.tk-viewer__btn[hidden] {
+    display: none;
+}
+.tk-viewer__btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+.tk-viewer__btn--text {
+    padding: 0 0.75rem;
+}
+@media (max-width: 30rem) {
+    .tk-viewer__btn--text span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+}
+
+.tk-viewer__stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: #0e1014;
+    padding-bottom: env(safe-area-inset-bottom);
+    -webkit-overflow-scrolling: touch;
+}
+.tk-viewer__stage:focus-visible {
+    outline: 2px solid #ff8a66;
+    outline-offset: -2px;
+}
+
+.tk-viewer__msg {
+    display: grid;
+    place-items: center;
+    gap: 0.75rem;
+    min-height: 100%;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    font-size: 0.9375rem;
+    color: #d6d3c8;
+}
+.tk-viewer__msg a {
+    color: #ffb199;
+}
+
+.tk-viewer__img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    margin: auto;
+    object-fit: contain;
+}
+.tk-viewer__stage--image {
+    display: flex;
+}
+
+.tk-pdf {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: center;
+    padding: 0.75rem;
+}
+.tk-pdf__page {
+    width: 100%;
+    max-width: 56rem;
+    background: #fff;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.4);
+}
+.tk-pdf__page canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.tk-pdf__page[data-state="error"] {
+    display: grid;
+    place-items: center;
+    color: #6b6b6b;
+    font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tk-viewer__btn {
+        transition: none;
+    }
+}

@@ -64,10 +64,14 @@ class AdminsPanelProvider extends PanelProvider
                     Route::post('{ticket}/reply', [AdminTicketController::class, 'reply'])->name('reply');
                     Route::post('{ticket}/status', [AdminTicketController::class, 'status'])->name('status');
                     Route::get('attachment/{attachment}', [AdminTicketController::class, 'attachment'])->name('attachment');
+                    Route::get('attachment/{attachment}/download', [AdminTicketController::class, 'attachmentDownload'])->name('attachment.download');
                 });
 
                 Route::post('developer-settings/save', [DeveloperSettingController::class, 'save'])->name('developer-settings.save');
-                Route::post('developer-settings/test', [DeveloperSettingController::class, 'test'])->name('developer-settings.test');
+                // Dibatasi 5x/menit: tiap tes mengirim WA sungguhan lewat Fonnte (kuota + spam).
+                Route::post('developer-settings/test', [DeveloperSettingController::class, 'test'])
+                    ->middleware('throttle:5,1')
+                    ->name('developer-settings.test');
             });
     }
 }

@@ -21,7 +21,13 @@ class DeveloperSettingController extends Controller
                     $fail('Nomor WA harus berformat 08xxxxxxxxxx atau 628xxxxxxxxxx.');
                 }
             }],
-            'fonnte_token' => ['nullable', 'string', 'max:500'],
+            // Token tidak boleh mengandung spasi / baris baru (biasanya salah tempel).
+            'fonnte_token' => ['nullable', 'string', 'max:500', 'regex:/^\S+$/'],
+            'clear_token' => ['nullable', 'boolean'],
+        ], [
+            'whatsapp_number.max' => 'Nomor WA terlalu panjang.',
+            'fonnte_token.max' => 'Token terlalu panjang.',
+            'fonnte_token.regex' => 'Token tidak boleh mengandung spasi atau baris baru. Salin ulang dari dashboard Fonnte.',
         ]);
 
         // Nomor dikosongkan = notifikasi tiket dimatikan.
@@ -30,10 +36,13 @@ class DeveloperSettingController extends Controller
             filled($data['whatsapp_number'] ?? null) ? DevWhatsappNotifier::normalizeNumber($data['whatsapp_number']) : null
         );
 
-        // Token kosong = nilai lama dipertahankan (token gak pernah ditampilkan balik).
         if (filled($data['fonnte_token'] ?? null)) {
+            // Token baru menang atas "hapus token".
             AppSetting::putSecret(AppSetting::DEV_FONNTE_TOKEN, trim($data['fonnte_token']));
+        } elseif ($request->boolean('clear_token')) {
+            AppSetting::putSecret(AppSetting::DEV_FONNTE_TOKEN, null);
         }
+        // Token kosong & tidak ada centang hapus = nilai lama dipertahankan (token tidak pernah ditampilkan balik).
 
         return redirect()->to(DeveloperSettings::getUrl())->with('success', 'Pengaturan disimpan.');
     }

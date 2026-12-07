@@ -29,7 +29,7 @@ class TicketResource extends Resource
         return false;
     }
 
-    /** Angka merah = tiket yang menunggu balasan kita. */
+    /** Angka merah = tiket Open, yaitu yang menunggu balasan kita. */
     public static function getNavigationBadge(): ?string
     {
         $count = Ticket::query()->where('status', Ticket::STATUS_OPEN)->count();
@@ -51,6 +51,10 @@ class TicketResource extends Resource
     {
         return $table
             ->defaultSort('last_activity_at', 'desc')
+            // Tiket baru dari user muncul sendiri tanpa admin harus refresh.
+            ->poll('60s')
+            ->emptyStateHeading('Belum ada tiket')
+            ->emptyStateDescription('Tiket dari user akan muncul di sini.')
             ->columns([
                 Tables\Columns\TextColumn::make('id')
                     ->label('No.')
@@ -88,6 +92,7 @@ class TicketResource extends Resource
                 Tables\Columns\TextColumn::make('last_activity_at')
                     ->label('Aktivitas terakhir')
                     ->since()
+                    ->tooltip(fn (Ticket $record) => $record->last_activity_at?->format('d M Y, H:i'))
                     ->sortable(),
             ])
             ->filters([
@@ -106,17 +111,20 @@ class TicketResource extends Resource
             ]);
     }
 
-    /** Di sisi admin "Menunggu Anda" dibaca dari sudut pandang user -> "Menunggu user". */
+    /** Label status di tabel / badge admin (sama dengan yang dilihat user). */
     public static function adminStatusLabel(string $status): string
     {
-        return $status === Ticket::STATUS_WAITING_USER ? 'Menunggu user' : (Ticket::STATUSES[$status] ?? $status);
+        return Ticket::STATUSES[$status] ?? $status;
     }
 
+    /** Opsi dropdown filter/ubah status; Pending dijelaskan supaya admin tahu artinya. */
     public static function adminStatusOptions(): array
     {
         $options = [];
         foreach (array_keys(Ticket::STATUSES) as $status) {
-            $options[$status] = self::adminStatusLabel($status);
+            $options[$status] = $status === Ticket::STATUS_WAITING_USER
+                ? 'Pending (menunggu balasan user)'
+                : self::adminStatusLabel($status);
         }
 
         return $options;

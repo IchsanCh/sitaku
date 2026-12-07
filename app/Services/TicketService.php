@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Exceptions\TicketResolvedException;
 use App\Models\Ticket;
+use App\Models\TicketAttachment;
 use App\Models\TicketMessage;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -42,9 +44,14 @@ class TicketService
         });
     }
 
+    /**
+     * @throws TicketResolvedException kalau tiket sudah Resolved (percakapan terkunci).
+     */
     public function addUserReply(Ticket $ticket, User $user, string $body, array $files = []): TicketMessage
     {
         return DB::transaction(function () use ($ticket, $user, $body, $files) {
+            $this->lockUnresolved($ticket);
+
             $message = $this->addMessage($ticket, TicketMessage::SENDER_USER, $user->id, $body, $files);
 
             $ticket->update([
@@ -56,9 +63,14 @@ class TicketService
         });
     }
 
+    /**
+     * @throws TicketResolvedException kalau tiket sudah Resolved (percakapan terkunci).
+     */
     public function addAdminReply(Ticket $ticket, int $adminId, string $body, array $files = [], ?string $chosenStatus = null): TicketMessage
     {
         return DB::transaction(function () use ($ticket, $adminId, $body, $files, $chosenStatus) {
+            $this->lockUnresolved($ticket);
+
             $message = $this->addMessage($ticket, TicketMessage::SENDER_ADMIN, $adminId, $body, $files);
 
             $ticket->update([
@@ -68,6 +80,45 @@ class TicketService
 
             return $message;
         });
+    }
+
+    /**
+     * Ubah status tanpa balasan. Tiket Resolved tidak bisa diubah lagi.
+     *
+     * @throws TicketResolvedException
+     */
+    public function changeStatus(Ticket $ticket, string $status): Ticket
+    {
+        abort_unless(array_key_exists($status, Ticket::STATUSES), 422);
+
+        return DB::transaction(function () use ($ticket, $status) {
+            $this->lockUnresolved($ticket);
+
+            $ticket->update([
+                'status' => $status,
+                'last_activity_at' => now(),
+            ]);
+
+            return $ticket;
+        });
+    }
+
+    /**
+     * Kunci baris tiket (SELECT ... FOR UPDATE) lalu pastikan belum Resolved. Dicek di sini,
+     * bukan cuma di controller: kalau admin menekan Resolved tepat saat user mengirim balasan,
+     * salah satunya pasti kalah dan tidak ada pesan yang nyelip ke tiket yang sudah dikunci.
+     * HARUS dipanggil di dalam DB::transaction().
+     */
+    private function lockUnresolved(Ticket $ticket): void
+    {
+        $status = Ticket::query()->whereKey($ticket->getKey())->lockForUpdate()->value('status');
+
+        if ($status === null || $status === Ticket::STATUS_DONE) {
+            throw new TicketResolvedException();
+        }
+
+        $ticket->status = $status;
+        $ticket->syncOriginalAttribute('status');
     }
 
     /**
@@ -117,24 +168,44 @@ class TicketService
     }
 
     /**
-     * Kirim file lampiran ke browser. Gambar ditampilkan langsung (inline), selain itu
-     * (PDF) selalu diunduh. nosniff biar browser gak menebak tipe file sendiri.
-     * Pemanggil WAJIB sudah cek hak akses (user pemilik tiket / admin).
+     * Tampilkan lampiran di browser (gambar & PDF, untuk pratinjau). Pemanggil WAJIB sudah
+     * cek hak akses (user pemilik tiket / admin).
      */
-    public function download(\App\Models\TicketAttachment $attachment): StreamedResponse
+    public function view(TicketAttachment $attachment): StreamedResponse
+    {
+        return $this->respond($attachment, 'inline');
+    }
+
+    /** Unduh lampiran sebagai file. Pemanggil WAJIB sudah cek hak akses. */
+    public function download(TicketAttachment $attachment): StreamedResponse
+    {
+        return $this->respond($attachment, 'attachment');
+    }
+
+    /**
+     * Content-Type diambil dari daftar putih (bukan dipercaya mentah dari DB), nosniff biar
+     * browser tidak menebak tipe sendiri, dan tipe di luar daftar selalu dipaksa diunduh.
+     * Lampiran tidak pernah berubah, jadi pratinjau boleh di-cache privat sebentar
+     * (thumbnail + lightbox tidak mengunduh file yang sama dua kali).
+     */
+    private function respond(TicketAttachment $attachment, string $disposition): StreamedResponse
     {
         $disk = Storage::disk(self::DISK);
         abort_unless($disk->exists($attachment->path), 404);
 
         $allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-        $mime = in_array($attachment->mime, $allowed, true) ? $attachment->mime : 'application/octet-stream';
-        $inline = $attachment->isImage() && $mime !== 'application/octet-stream';
+        $known = in_array($attachment->mime, $allowed, true);
+        $mime = $known ? $attachment->mime : 'application/octet-stream';
+
+        if (! $known) {
+            $disposition = 'attachment';
+        }
 
         return $disk->response($attachment->path, $attachment->original_name, [
             'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
-        ], $inline ? 'inline' : 'attachment');
+            'Cache-Control' => $disposition === 'inline' ? 'private, max-age=3600' : 'private, no-store',
+        ], $disposition);
     }
 
     /**

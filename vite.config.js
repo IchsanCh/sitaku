@@ -3,6 +3,21 @@ import laravel from "laravel-vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
+    build: {
+        rollupOptions: {
+            output: {
+                // Worker pdf.js (pratinjau lampiran tiket) berekstensi .mjs, dan tidak semua
+                // nginx memetakan .mjs ke MIME JavaScript -- worker module bakal ditolak browser.
+                // Dikeluarkan sebagai .js biar MIME-nya pasti benar di server mana pun.
+                assetFileNames: (asset) => {
+                    const name = asset.names?.[0] ?? asset.name ?? "";
+                    return name.endsWith(".mjs")
+                        ? "assets/[name]-[hash].js"
+                        : "assets/[name]-[hash][extname]";
+                },
+            },
+        },
+    },
     plugins: [
         laravel({
             input: [
@@ -21,6 +36,8 @@ export default defineConfig({
                 "resources/js/billing.js",
                 "resources/css/billing-payment.css",
                 "resources/js/billing-payment.js",
+                "resources/css/tickets.css",
+                "resources/js/ticket-viewer.js",
             ],
             refresh: true,
         }),

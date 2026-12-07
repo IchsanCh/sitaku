@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\TicketResolvedException;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\User;
@@ -26,17 +27,42 @@ class TicketController extends Controller
     private const CREATE_LIMIT = 5;     // tiket baru per jam per user
     private const REPLY_LIMIT = 30;     // balasan per jam per user
 
-    public function index()
+    public function index(Request $request)
     {
         $user = $this->user();
 
-        $tickets = Ticket::query()
+        $filter = in_array($request->query('status'), ['aktif', 'selesai'], true)
+            ? $request->query('status')
+            : 'semua';
+
+        $counts = Ticket::query()
             ->where('user_id', $user->id)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $query = Ticket::query()->where('user_id', $user->id);
+        if ($filter === 'aktif') {
+            $query->where('status', '!=', Ticket::STATUS_DONE);
+        } elseif ($filter === 'selesai') {
+            $query->where('status', Ticket::STATUS_DONE);
+        }
+
+        $tickets = $query
             ->orderByDesc('last_activity_at')
             ->orderByDesc('id')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('user.tiket.index', ['tickets' => $tickets]);
+        $resolved = (int) ($counts[Ticket::STATUS_DONE] ?? 0);
+        $all = (int) $counts->sum();
+
+        return view('user.tiket.index', [
+            'tickets' => $tickets,
+            'filter' => $filter,
+            'totals' => ['semua' => $all, 'aktif' => $all - $resolved, 'selesai' => $resolved],
+            'needsReply' => (int) ($counts[Ticket::STATUS_WAITING_USER] ?? 0),
+        ]);
     }
 
     public function create()
@@ -87,7 +113,7 @@ class TicketController extends Controller
         app()->terminating(fn () => app(DevWhatsappNotifier::class)->notifyNewTicket($ticketId));
 
         return redirect()->route('tiket.show', $ticket)
-            ->with('success', "Tiket {$ticket->number} terkirim. Kami akan membalas secepatnya.");
+            ->with('success', "Tiket {$ticket->number} terkirim. Kami membalas dalam kurang dari 24 jam.");
     }
 
     public function show(Ticket $ticket)
@@ -104,6 +130,12 @@ class TicketController extends Controller
         $user = $this->user();
         $this->authorizeTicket($ticket);
 
+        // Resolved = final. Dicek paling awal (sebelum validasi / rate limit) supaya tidak
+        // memakan jatah balasan; pengecekan yang mengikat tetap di TicketService (row lock).
+        if ($ticket->isResolved()) {
+            return $this->resolvedRedirect($ticket);
+        }
+
         $limitKey = "tiket-balas:{$user->id}";
         if (RateLimiter::tooManyAttempts($limitKey, self::REPLY_LIMIT)) {
             return back()->withErrors(['body' => 'Terlalu banyak balasan dalam satu jam. Coba lagi nanti.']);
@@ -116,25 +148,45 @@ class TicketController extends Controller
             'body.max' => 'Pesan maksimal 5000 karakter.',
         ] + Ticket::attachmentMessages());
 
-        $wasDone = $ticket->status === Ticket::STATUS_DONE;
-
-        $service->addUserReply($ticket, $user, $data['body'], $request->file('attachments', []));
+        try {
+            $service->addUserReply($ticket, $user, $data['body'], $request->file('attachments', []));
+        } catch (TicketResolvedException) {
+            return $this->resolvedRedirect($ticket);
+        }
 
         RateLimiter::hit($limitKey, 3600);
 
         $ticketId = $ticket->id;
         app()->terminating(fn () => app(DevWhatsappNotifier::class)->notifyUserReply($ticketId));
 
-        return redirect()->route('tiket.show', $ticket)
-            ->with('success', $wasDone ? 'Balasan terkirim. Tiket dibuka kembali.' : 'Balasan terkirim.');
+        return redirect()->route('tiket.show', $ticket)->with('success', 'Balasan terkirim.');
     }
 
+    /** Lihat lampiran di browser (pratinjau gambar / PDF tanpa unduh). */
     public function attachment(TicketAttachment $attachment, TicketService $service)
+    {
+        $this->authorizeAttachment($attachment);
+
+        return $service->view($attachment);
+    }
+
+    public function attachmentDownload(TicketAttachment $attachment, TicketService $service)
+    {
+        $this->authorizeAttachment($attachment);
+
+        return $service->download($attachment);
+    }
+
+    private function authorizeAttachment(TicketAttachment $attachment): void
     {
         $ticket = $attachment->message?->ticket;
         abort_unless($ticket && $ticket->user_id === $this->user()->id, 404);
+    }
 
-        return $service->download($attachment);
+    private function resolvedRedirect(Ticket $ticket)
+    {
+        return redirect()->route('tiket.show', $ticket)
+            ->with('error', 'Tiket ini sudah Resolved. Percakapan ditutup. Untuk kendala baru, buat tiket baru.');
     }
 
     private function user(): User
